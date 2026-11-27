@@ -23,7 +23,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<script>try { const t = localStorage.getItem('eo-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<script>try { const t = localStorage.getItem('eo-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+(() => {
+    const cl = document.documentElement.classList;
+    cl.add('intro-play');
+    setTimeout(() => cl.add('intro-go'), 2600); // filet de sécurité si le script principal échoue
+})();</script>
 <style>
 /* =====================================================
    REFONTE 3 — FASO DAN FANI
@@ -539,13 +544,13 @@ footer { text-align: center; padding: 2rem 0 0; font-size: 0.85rem; color: var(-
     .step { grid-template-columns: 1fr; gap: 0.4rem; }
     .step .kind { justify-self: start; }
 }
-@media (prefers-reduced-motion: reduce) {
+html.calm {
     .pulse, .weave, .t-intro::after, .words span, .marquee-track { animation: none; }
     .t-cert:hover, .icon-btn:hover { transform: none; }
     .pill:hover, .t-project:hover, .t-stat:hover { transform: none; }
     .reveal { opacity: 1; transform: none; transition: none; }
     .section-title::before { transform: none; transition: none; }
-    html { scroll-behavior: auto; }
+    & { scroll-behavior: auto; }
 }
 a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
 
@@ -639,14 +644,143 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
 @media (max-width: 960px) {
     .t-project.wide .media, .t-project.wide .media:first-child { border-left: 0; border-right: 0; border-bottom: 1px solid var(--line); }
 }
-@media (prefers-reduced-motion: reduce) {
+html.calm {
     .t-project:hover img, .step:not(.now):hover, .to-top:hover, .brand:hover .mark { transform: none; }
 }
+
+/* =====================================================
+   MOTION DESIGN
+   Actif sauf en mode calme (préférence système ou bouton ❚❚)
+   ===================================================== */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-io: cubic-bezier(0.65, 0, 0.35, 1); --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+/* Barre de progression de lecture, tissée */
+.progress { position: fixed; top: 0; left: 0; right: 0; z-index: 70; height: 4px; pointer-events: none; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: var(--weave); background-size: 128px 100%; }
+
+
+/* Titres découpés en mots qui montent depuis un masque */
+.split-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.split-word > span { display: inline-block; }
+html:not(.calm) .split-word > span { transition: transform 1s var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+html:not(.calm) .reveal:not(.is-visible) .split-word > span { transform: translateY(110%); }
+
+/* Trait dessiné à la main sous « utiles » */
+.t-intro h1 .y { position: relative; }
+.scribble { position: absolute; left: -2%; bottom: -0.16em; width: 104%; height: 0.32em; overflow: visible; pointer-events: none; }
+.scribble path { fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+/* ---------- Intro au chargement ---------- */
+html.intro-play body > .weave:first-of-type { transform: scaleX(0); transform-origin: 0 50%; }
+html.intro-play .top { opacity: 0; transform: translateY(-16px); }
+html.intro-play .t-intro { opacity: 0; transform: scale(0.965); }
+html.intro-play .t-intro .split-word > span { transform: translateY(115%); }
+html.intro-play .scribble path { stroke-dashoffset: 1; }
+html.intro-play :is(.t-intro .label, .t-intro p, .t-intro .row, .t-intro .certified) { opacity: 0; transform: translateY(18px); }
+html.intro-play :is(.t-status, .t-place) { clip-path: inset(0 0 100% 0 round var(--radius)); }
+html.intro-play .t-place .sun { transform: translateY(80%) scale(0.6); }
+
+html.intro-go body > .weave:first-of-type { transform: none; transition: transform 1.3s var(--ease-io); }
+html.intro-go .top { opacity: 1; transform: none; transition: opacity 0.8s ease 0.15s, transform 0.9s var(--ease-out) 0.15s; }
+html.intro-go .t-intro { opacity: 1; transform: none; transition: opacity 0.7s ease, transform 1.1s var(--ease-out); }
+html.intro-go .t-intro .split-word > span { transform: none; transition: transform 1.05s var(--ease-out); transition-delay: calc(var(--i, 0) * 70ms + 0.25s); }
+html.intro-go .scribble path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s var(--ease-io) 1.05s; }
+html.intro-go :is(.t-intro .label, .t-intro p, .t-intro .row, .t-intro .certified) { opacity: 1; transform: none; transition: opacity 0.8s ease, transform 0.9s var(--ease-out); }
+html.intro-go .t-intro .label { transition-delay: 0.15s; }
+html.intro-go .t-intro p { transition-delay: 0.75s; }
+html.intro-go .t-intro .row { transition-delay: 0.9s; }
+html.intro-go .t-intro .certified { transition-delay: 1.05s; }
+html.intro-go :is(.t-status, .t-place) { clip-path: inset(0 0 0 0 round var(--radius)); transition: clip-path 1.1s var(--ease-io) 0.45s; }
+html.intro-go .t-place { transition-delay: 0.65s; }
+html.intro-go .t-place .sun { transform: none; transition: transform 1.4s var(--ease-back) 1.1s; }
+
+/* Le soleil respire doucement */
+html:not(.calm) .t-place .sun { animation: sun-breathe 7s ease-in-out 2.6s infinite; }
+@keyframes sun-breathe { 50% { scale: 1.08; translate: -6px -6px; } }
+
+/* ---------- Apparitions au défilement ---------- */
+/* Projets : la capture se dézoome en entrant, puis suit le défilement */
+html:not(.calm) .t-project .media img { translate: 0 var(--py, 0px); scale: var(--zoom, 1.08); transition: scale 1.5s var(--ease-out); will-change: translate; }
+html:not(.calm) .t-project.reveal:not(.is-visible) .media img { --zoom: 1.28; }
+html:not(.calm) .t-project:hover .media img { --zoom: 1.13; transform: none; }
+html:not(.calm) .t-project.reveal:not(.is-visible) { transform: translateY(48px) scale(0.98); }
+
+/* Parcours : les étapes glissent depuis la gauche, la ligne tissée se déroule */
+.path { position: relative; }
+.path::before { content: ''; position: absolute; top: 10px; bottom: 10px; left: calc(var(--edge) * -0.55 - 2px); width: 4px; border-radius: 4px; transform-origin: 50% 0; transform: scaleY(var(--pp, 1)); background: repeating-linear-gradient(180deg, #22306b 0 14px, #f7f1e5 14px 18px, #d6332f 18px 30px, #f4b819 30px 34px, #0c8a4c 34px 50px, #f7f1e5 50px 54px); }
+html:not(.calm) .step.reveal:not(.is-visible) { transform: translateX(-36px); }
+
+/* Certifications : logo qui pivote, sceau tamponné */
+html:not(.calm) .t-cert .issuer { transition: transform 0.9s var(--ease-back) 0.25s; }
+html:not(.calm) .t-cert.reveal:not(.is-visible) .issuer { transform: rotate(-120deg) scale(0.4); }
+html:not(.calm) .t-cert .seal { transition: transform 0.55s var(--ease-back) 0.75s, opacity 0.3s ease 0.75s; }
+html:not(.calm) .t-cert.reveal:not(.is-visible) .seal { opacity: 0; transform: scale(1.9) rotate(-14deg); }
+
+/* Titres de section : la bande tissée se déroule avant le titre */
+html:not(.calm) .section-title.reveal:not(.is-visible)::before { transform: scaleX(0); }
+
+/* ---------- Micro-interactions ---------- */
+/* Inclinaison 3D des cartes au survol */
+html:not(.calm) :is(.t-cert, .t-stat).tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px); transition: transform 0.25s var(--ease-out), box-shadow 0.25s; }
+/* Boutons magnétiques */
+html:not(.calm) :is(.pill, .top .cta, .contact .mail-row) { transition: translate 0.35s var(--ease-out), transform 0.2s, background 0.2s; }
+/* Bandeau : réagit à la vitesse de défilement */
+.marquee-track span { display: inline-flex; transform: skewX(var(--skew, 0deg)); }
+
+html.calm .progress { transition: none; }
+html.calm .t-place .sun, html.calm .scribble path { animation: none; transform: none; stroke-dashoffset: 0; }
+html.calm .t-project .media img { translate: none; scale: none; }
+
+/* ---------- Formulaire de contact ---------- */
+.contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.6rem, 4vw, 3.5rem); align-items: start; }
+.contact-lead { margin-top: 1.1rem; max-width: 30rem; font-size: 1.05rem; color: rgba(255, 255, 255, 0.92); }
+.contact-form { position: relative; z-index: 1; display: grid; gap: 0.95rem; padding: clamp(1.3rem, 3vw, 2rem); color: var(--ink-fixed); background: #fffaf0; border-radius: 24px; box-shadow: 0 30px 60px -30px rgba(29, 26, 22, 0.6); }
+.contact-form h3 { font-family: var(--display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.field { display: grid; gap: 0.35rem; min-width: 0; border: 0; }
+.field > span, .field legend { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5a5247; }
+.field input, .field textarea { width: 100%; padding: 0.75rem 0.9rem; font: inherit; font-size: 0.98rem; color: var(--ink-fixed); background: #f7f1e5; border: 1.5px solid #e2d6bf; border-radius: 14px; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
+.field textarea { resize: vertical; min-height: 7.5rem; }
+.field input::placeholder, .field textarea::placeholder { color: #8f8574; }
+.field input:focus, .field textarea:focus { outline: none; background: #fff; border-color: #22306b; box-shadow: 0 0 0 4px rgba(244, 184, 25, 0.45); }
+.field.invalid input, .field.invalid textarea { border-color: var(--red); }
+.topics { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 0; }
+.topics legend { width: 100%; margin-bottom: 0.4rem; }
+.topics label { position: relative; cursor: pointer; }
+.topics input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.topics label span { display: inline-block; padding: 0.45rem 0.9rem; font-size: 0.88rem; font-weight: 600; color: var(--ink-fixed); background: #f2e9d8; border: 1.5px solid transparent; border-radius: 999px; transition: background 0.2s, border-color 0.2s, transform 0.2s; }
+.topics label:hover span { border-color: #cdbd9f; }
+.topics input:checked + span { color: #fff; background: #22306b; }
+.topics input:focus-visible + span { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.send { position: relative; display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.85rem 1.4rem; font: inherit; font-weight: 700; color: var(--ink-fixed); background: var(--yellow); border: 0; border-radius: 999px; cursor: pointer; overflow: hidden; transition: transform 0.2s, background 0.2s; }
+.send b { display: inline-block; transition: transform 0.35s var(--ease-out, ease); }
+.send:hover b { transform: translateX(4px); }
+.send:focus-visible { outline: 3px solid var(--ink-fixed); outline-offset: 3px; }
+.send[disabled] { opacity: 0.7; cursor: progress; }
+.send.loading b { animation: send-spin 0.8s linear infinite; }
+@keyframes send-spin { to { transform: rotate(360deg); } }
+.form-note { font-size: 0.8rem; color: #6b6255; }
+.form-status { min-height: 1.3em; font-size: 0.92rem; font-weight: 600; }
+.form-status.ok { color: #07663a; }
+.form-status.err { color: #b3221e; }
+.contact-form.sent .send { background: #0c8a4c; color: #fff; }
+@media (max-width: 960px) { .contact { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } }
+
+/* ---------- Dégradé vivant (WebGL) ---------- */
+.gradient-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+.gradient-canvas.ready { opacity: 1; }
+.t-intro > canvas.gradient-canvas, .contact > canvas.gradient-canvas { position: absolute; z-index: 0; }
+.t-intro::before { z-index: 1; }
+.t-intro::after, .contact::after { z-index: 2; }
+.contact > :not(canvas) { position: relative; z-index: 1; }
 </style>
 </head>
 <body>
 <a class="skip" href="#projets">Aller au contenu</a>
 <div class="weave" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"></div>
 
 <div class="page">
     <header class="top">
@@ -669,6 +803,7 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
     <main>
         <section class="bento" aria-label="Présentation">
             <div class="tile t-intro">
+                <canvas class="gradient-canvas" data-palette="hero" aria-hidden="true"></canvas>
                 <div>
                     <span class="label">Ingénieur informatique · Monteur vidéo · Burkina Faso</span>
                     <h1>Je code des solutions <span class="y">utiles</span>, ici et pour le monde.</h1>
@@ -997,8 +1132,11 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
         </section>
 
         <section class="contact" id="contact">
+            <canvas class="gradient-canvas" data-palette="contact" aria-hidden="true"></canvas>
+            <div class="contact-info">
             <span class="label">Contact</span>
             <h2>Construisons quelque chose ensemble.</h2>
+            <p class="contact-lead">Un stage, une mission, un site ou un montage ? Écris-moi, je réponds en général sous 24 h.</p>
             <div class="mail-row">
                 <a class="mail" href="mailto:erwanoubda_tech@icloud.com">erwanoubda_tech@icloud.com</a>
                 <button class="copy" type="button" data-copy="erwanoubda_tech@icloud.com">Copier</button>
@@ -1010,6 +1148,38 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
                 <a href="https://whoami-montage.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio montage ↗</a>
                 <span>Discord : erwanstech<button class="copy" type="button" data-copy="erwanstech">Copier</button></span>
             </div>
+            </div>
+
+            <form class="contact-form" id="contactForm" novalidate>
+                <h3>Envoyer un message</h3>
+                <div class="field-row">
+                    <label class="field">
+                        <span>Nom</span>
+                        <input name="name" type="text" autocomplete="name" required minlength="2" maxlength="120" placeholder="Ton nom">
+                    </label>
+                    <label class="field">
+                        <span>E-mail</span>
+                        <input name="email" type="email" autocomplete="email" required maxlength="200" placeholder="toi@exemple.com">
+                    </label>
+                </div>
+                <fieldset class="field topics">
+                    <legend>Sujet</legend>
+                    <label><input type="radio" name="subject" value="Opportunité (stage, emploi)" checked><span>Opportunité</span></label>
+                    <label><input type="radio" name="subject" value="Projet web"><span>Projet web</span></label>
+                    <label><input type="radio" name="subject" value="Montage vidéo"><span>Montage vidéo</span></label>
+                    <label><input type="radio" name="subject" value="Autre"><span>Autre</span></label>
+                </fieldset>
+                <label class="field">
+                    <span>Message</span>
+                    <textarea name="message" rows="5" required minlength="10" maxlength="5000" placeholder="Parle-moi de ton projet…"></textarea>
+                </label>
+                <label class="hp" aria-hidden="true">Ne pas remplir <input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+                <div class="form-foot">
+                    <button class="send" type="submit"><span>Envoyer le message</span> <b aria-hidden="true">→</b></button>
+                    <p class="form-note">Tes informations servent uniquement à te répondre.</p>
+                </div>
+                <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+            </form>
         </section>
     </main>
 
@@ -1029,10 +1199,11 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
     tick();
     setInterval(tick, 30000);
 
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const docEl = document.documentElement;
+    let reduced = docEl.classList.contains('calm');
 
     // Apparition des blocs au défilement, en cascade dans chaque groupe
-    const revealables = document.querySelectorAll('.bento > .tile, .step, .section-title, .contact');
+    const revealables = document.querySelectorAll('.bento > .tile:not(.t-intro):not(.t-status):not(.t-place), .step, .section-title, .contact');
     revealables.forEach((el) => {
         el.classList.add('reveal');
         const siblings = [...el.parentElement.children].filter((c) => c.classList.contains('reveal'));
@@ -1168,14 +1339,390 @@ footer::before { content: ''; display: block; width: 64px; height: 6px; margin: 
         timecode.textContent = `00:00:${String(Math.floor(seconds)).padStart(2, '0')}:${String(f).padStart(2, '0')}`;
         if (playing) requestAnimationFrame(frame);
     };
-    if (reduced) {
-        frame(DURATION * 0.38); // image fixe : tête de lecture en plein montage
-    } else {
-        new IntersectionObserver(([entry]) => {
-            playing = entry.isIntersecting;
-            if (playing) requestAnimationFrame(frame);
-        }).observe(timeline);
+    let timelineVisible = false;
+    const syncTimeline = () => {
+        const shouldPlay = timelineVisible && !reduced;
+        if (shouldPlay && !playing) { playing = true; requestAnimationFrame(frame); }
+        if (!shouldPlay) { playing = false; if (reduced) frame(DURATION * 0.38); } // image fixe en plein montage
+    };
+    new IntersectionObserver(([entry]) => { timelineVisible = entry.isIntersecting; syncTimeline(); }).observe(timeline);
+    syncTimeline();
+</script>
+<script>
+/* =====================================================
+   MOTION DESIGN
+   ===================================================== */
+(() => {
+    const root = document.documentElement;
+    const calm = () => root.classList.contains('calm');
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    // Découpe un titre en mots masqués, en gardant les balises internes (ex. « utiles »)
+    let wordIndex = 0;
+    const split = (el) => {
+        wordIndex = 0;
+        const walk = (node) => {
+            [...node.childNodes].forEach((child) => {
+                if (child.nodeType === 3) {
+                    const frag = document.createDocumentFragment();
+                    child.textContent.split(/(\s+)/).forEach((part) => {
+                        if (!part) return;
+                        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+                        const outer = document.createElement('span');
+                        outer.className = 'split-word';
+                        const inner = document.createElement('span');
+                        inner.textContent = part;
+                        inner.style.setProperty('--i', wordIndex++);
+                        outer.appendChild(inner);
+                        frag.appendChild(outer);
+                    });
+                    child.replaceWith(frag);
+                } else if (child.nodeType === 1) {
+                    walk(child);
+                }
+            });
+        };
+        el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim());
+        walk(el);
+        el.querySelectorAll('.split-word').forEach((w) => w.setAttribute('aria-hidden', 'true'));
+    };
+    document.querySelectorAll('.t-intro h1, .section-title h2, .contact h2').forEach(split);
+
+    // Trait sous « utiles »
+    const accent = document.querySelector('.t-intro h1 .y');
+    if (accent) {
+        accent.insertAdjacentHTML('beforeend', '<svg class="scribble" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 13 C 40 5, 95 3, 140 8 S 190 13, 197 9"/></svg>');
     }
+
+    // Lancement de l'intro quand les polices sont prêtes (au plus 700 ms d'attente)
+    if (root.classList.contains('intro-play')) {
+        const go = () => requestAnimationFrame(() => root.classList.add('intro-go'));
+        Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise((r) => setTimeout(r, 700))]).then(go);
+    }
+
+    // Défilement : progression, parallaxe des captures, ligne du parcours, bandeau
+    const bar = document.querySelector('.progress');
+    const imgs = [...document.querySelectorAll('.t-project .media img')];
+    const path = document.querySelector('.path');
+    const marquee = document.querySelector('.marquee');
+    const track = document.querySelector('.marquee-track');
+    let lastY = scrollY;
+    let velocity = 0;
+    let ticking = false;
+
+    const onFrame = () => {
+        ticking = false;
+        const max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+
+        if (calm()) {
+            path.style.setProperty('--pp', 1);
+            return;
+        }
+        const vh = innerHeight;
+        imgs.forEach((img) => {
+            const r = img.parentElement.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > vh) return;
+            const progress = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2); // -1 à 1
+            img.style.setProperty('--py', `${(-progress * 14).toFixed(1)}px`);
+        });
+        const pr = path.getBoundingClientRect();
+        const drawn = Math.min(Math.max((vh * 0.75 - pr.top) / pr.height, 0), 1);
+        path.style.setProperty('--pp', drawn.toFixed(3));
+    };
+    const requestFrame = () => { if (!ticking) { ticking = true; requestAnimationFrame(onFrame); } };
+    addEventListener('scroll', requestFrame, { passive: true });
+    addEventListener('resize', requestFrame);
+    onFrame();
+
+    // Le bandeau de compétences accélère et penche avec la vitesse de défilement
+    const anim = track && track.getAnimations ? track.getAnimations()[0] : null;
+    let decaying = false;
+    const decay = () => {
+        velocity *= 0.9;
+        if (Math.abs(velocity) < 0.05) velocity = 0;
+        if (anim) anim.playbackRate = 1 + Math.min(Math.abs(velocity) / 6, 5);
+        marquee.style.setProperty('--skew', `${Math.max(Math.min(-velocity * 0.35, 8), -8).toFixed(2)}deg`);
+        if (velocity !== 0) requestAnimationFrame(decay); else decaying = false;
+    };
+    addEventListener('scroll', () => {
+        const dy = scrollY - lastY;
+        lastY = scrollY;
+        if (calm()) return;
+        velocity = velocity * 0.6 + dy * 0.4;
+        if (!decaying) { decaying = true; requestAnimationFrame(decay); }
+    }, { passive: true });
+
+    if (!finePointer) return;
+
+    // Cartes inclinées selon la position de la souris
+    document.querySelectorAll('.t-cert, .t-stat').forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+            if (calm()) return;
+            const r = card.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width - 0.5;
+            const y = (e.clientY - r.top) / r.height - 0.5;
+            card.classList.add('tilt');
+            card.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
+            card.style.setProperty('--rx', `${(-y * 10).toFixed(2)}deg`);
+        });
+        card.addEventListener('pointerleave', () => {
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+            setTimeout(() => card.classList.remove('tilt'), 250);
+        });
+    });
+
+    // Boutons magnétiques
+    document.querySelectorAll('.pill, .top .cta, .contact .mail-row').forEach((el) => {
+        const strength = el.matches('.mail-row') ? 0.08 : 0.25;
+        el.addEventListener('pointermove', (e) => {
+            if (calm()) return;
+            const r = el.getBoundingClientRect();
+            const dx = (e.clientX - (r.left + r.width / 2)) * strength;
+            const dy = (e.clientY - (r.top + r.height / 2)) * strength;
+            el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+        });
+        el.addEventListener('pointerleave', () => { el.style.translate = ''; });
+    });
+})();
+</script>
+<script>
+    // Formulaire de contact : envoi vers l'API du portfolio (Vercel + Neon)
+    (() => {
+        const form = document.getElementById('contactForm');
+        const status = document.getElementById('formStatus');
+        const button = form.querySelector('.send');
+        const label = button.querySelector('span');
+        const openedAt = Date.now();
+        const API = 'https://erwan-portfolio-api.vercel.app/api/contact';
+
+        const setStatus = (text, kind = '') => { status.textContent = text; status.className = `form-status ${kind}`; };
+        const check = () => {
+            let firstBad = null;
+            form.querySelectorAll('input[required], textarea[required]').forEach((el) => {
+                const bad = !el.checkValidity();
+                el.closest('.field').classList.toggle('invalid', bad);
+                el.setAttribute('aria-invalid', String(bad));
+                if (bad && !firstBad) firstBad = el;
+            });
+            return firstBad;
+        };
+        form.addEventListener('input', (e) => {
+            const field = e.target.closest('.field');
+            if (field && field.classList.contains('invalid') && e.target.checkValidity()) {
+                field.classList.remove('invalid');
+                e.target.setAttribute('aria-invalid', 'false');
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const bad = check();
+            if (bad) {
+                setStatus(bad.name === 'email' ? 'Vérifie ton adresse e-mail.' : bad.name === 'message' ? 'Ton message doit faire au moins 10 caractères.' : 'Indique ton nom.', 'err');
+                bad.focus();
+                return;
+            }
+            const data = Object.fromEntries(new FormData(form));
+            data.elapsed = Date.now() - openedAt;
+            button.disabled = true;
+            button.classList.add('loading');
+            label.textContent = 'Envoi…';
+            setStatus('');
+            try {
+                const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(json.error || 'Envoi impossible pour le moment.');
+                form.reset();
+                form.classList.add('sent');
+                label.textContent = 'Message envoyé';
+                button.querySelector('b').textContent = '✓';
+                setStatus(`Merci ${data.name.split(' ')[0]} ! Ton message est bien arrivé, je te réponds vite.`, 'ok');
+                window.eoTrack?.('click', 'Formulaire de contact envoyé');
+                setTimeout(() => {
+                    form.classList.remove('sent');
+                    label.textContent = 'Envoyer le message';
+                    button.querySelector('b').textContent = '→';
+                    button.disabled = false;
+                }, 6000);
+            } catch (err) {
+                setStatus(`${err.message} Tu peux aussi m'écrire à erwanoubda_tech@icloud.com.`, 'err');
+                label.textContent = 'Envoyer le message';
+                button.disabled = false;
+            } finally {
+                button.classList.remove('loading');
+            }
+        });
+    })();
+</script>
+<script>
+/* =====================================================
+   DÉGRADÉ VIVANT : un tissu de couleurs qui ondule (WebGL)
+   ===================================================== */
+(() => {
+    const PALETTES = {
+        // indigo profond, rubans indigo clair, accents rouge et vert, éclats jaunes
+        hero: { colors: ['#151d4a', '#2b3d93', '#c42e2b', '#0c7a45', '#f4b819'], mix: [0.85, 0.5, 0.42, 0.34], shade: 0.62, speed: 1 },
+        // rouge, rubans rouge sombre, accents jaune et indigo
+        contact: { colors: ['#b8231f', '#e2452f', '#7f1714', '#22306b', '#f4b819'], mix: [0.8, 0.55, 0.38, 0.3], shade: 0.35, speed: 0.8 },
+    };
+
+    const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+    const FRAG = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec2 uMouse;
+uniform vec3 c0, c1, c2, c3, c4;
+uniform vec4 uMix;
+uniform float uShade;
+
+// Bruit simplex 3D (Ashima Arts, licence MIT)
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){
+    const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+    vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+    vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+    vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
+    i=mod289(i);
+    vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+    float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;
+    vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
+    vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
+    vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
+    vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));
+    vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+    vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+    vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+    p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+    vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+    return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+
+void main(){
+    vec2 uv = gl_FragCoord.xy / uRes;
+    vec2 p = uv * vec2(uRes.x / uRes.y, 1.);
+    float t = uTime * .055;
+
+    // Déformation en plusieurs couches : une surface qui ondule comme un pagne au vent
+    vec2 q = vec2(snoise(vec3(p * .9, t)), snoise(vec3(p * .9 + 5.2, t)));
+    vec2 r = vec2(snoise(vec3(p * 1.25 + 1.6 * q + vec2(1.7, 9.2), t * 1.3)),
+                  snoise(vec3(p * 1.25 + 1.6 * q + vec2(8.3, 2.8), t * 1.3)));
+    float n = snoise(vec3(p * .8 + 1.4 * r, t * .8));
+
+    // Rubans doux, comme les bandes tissées vues en perspective
+    float ribbon = sin((p.y * 1.9 + p.x * .7 + n * 1.5 + t * 2.2) * 3.14159) * .5 + .5;
+
+    vec3 col = c0;
+    col = mix(col, c1, smoothstep(.1, .95, ribbon) * uMix.x);
+    col = mix(col, c2, smoothstep(.3, 1., r.x * .5 + .5) * uMix.y);
+    col = mix(col, c3, smoothstep(.45, 1., q.y * .5 + .5) * uMix.z);
+    col = mix(col, c4, smoothstep(.62, 1., n * .5 + .5) * uMix.w);
+
+    // Relief : la pente du tissu capte la lumière
+    float light = .86 + .22 * n + .08 * ribbon;
+    col *= light;
+
+    // Lueur qui suit la souris
+    float d = distance(uv, uMouse);
+    col += c4 * .14 * smoothstep(.5, 0., d);
+
+    // Zone de lecture plus sombre, côté texte
+    col = mix(col, c0 * .8, uShade * smoothstep(.95, .05, uv.x) * smoothstep(-.2, .9, 1. - uv.y * .4));
+
+    // Grain de film
+    float g = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
+    col += (g - .5) * .06;
+
+    gl_FragColor = vec4(col, 1.);
+}`;
+
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+    document.querySelectorAll('canvas.gradient-canvas').forEach((canvas) => {
+        const palette = PALETTES[canvas.dataset.palette] || PALETTES.hero;
+        const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
+        if (!gl) return; // sans WebGL, le fond CSS d'origine reste en place
+
+        const shader = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        };
+        const vs = shader(gl.VERTEX_SHADER, VERT);
+        const fs = shader(gl.FRAGMENT_SHADER, FRAG);
+        if (!vs || !fs) return;
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+        gl.useProgram(prog);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'a');
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        const u = (name) => gl.getUniformLocation(prog, name);
+        const uRes = u('uRes'), uTime = u('uTime'), uMouse = u('uMouse');
+        palette.colors.forEach((c, i) => gl.uniform3fv(u(`c${i}`), hex(c)));
+        gl.uniform4fv(u('uMix'), palette.mix);
+        gl.uniform1f(u('uShade'), palette.shade);
+
+        // Rendu à résolution réduite : le dégradé est flou par nature, et l'économie est grande
+        const resize = () => {
+            const scale = Math.min(devicePixelRatio || 1, 1.5) * 0.5;
+            const w = Math.max(1, Math.round(canvas.clientWidth * scale));
+            const h = Math.max(1, Math.round(canvas.clientHeight * scale));
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+                gl.viewport(0, 0, w, h);
+            }
+            gl.uniform2f(uRes, w, h);
+        };
+        new ResizeObserver(resize).observe(canvas);
+        resize();
+
+        // La lueur suit la souris avec un léger retard
+        const host = canvas.parentElement;
+        const mouse = { x: 0.78, y: 0.72, tx: 0.78, ty: 0.72 };
+        host.addEventListener('pointermove', (e) => {
+            const r = host.getBoundingClientRect();
+            mouse.tx = (e.clientX - r.left) / r.width;
+            mouse.ty = 1 - (e.clientY - r.top) / r.height;
+        });
+        host.addEventListener('pointerleave', () => { mouse.tx = 0.78; mouse.ty = 0.72; });
+
+        let visible = false;
+        let running = false;
+        let elapsed = Math.random() * 40; // chaque fond démarre à un moment différent du motif
+        let last = 0;
+        const loop = (now) => {
+            if (!visible || document.hidden) { running = false; return; }
+            const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+            last = now;
+            elapsed += dt * palette.speed;
+            mouse.x += (mouse.tx - mouse.x) * 0.05;
+            mouse.y += (mouse.ty - mouse.y) * 0.05;
+            gl.uniform1f(uTime, elapsed);
+            gl.uniform2f(uMouse, mouse.x, mouse.y);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            if (!canvas.classList.contains('ready')) canvas.classList.add('ready');
+            requestAnimationFrame(loop);
+        };
+        const start = () => { if (visible && !document.hidden && !running) { running = true; last = 0; requestAnimationFrame(loop); } };
+        new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; start(); }, { rootMargin: '100px' }).observe(canvas);
+        document.addEventListener('visibilitychange', start);
+    });
+})();
 </script>
 <script src="./analytics.js"></script>
 </body>

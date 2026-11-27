@@ -1,55 +1,107 @@
 /* ===================================
-   SUIVI GOOGLE ANALYTICS 4
-   Renseignez votre identifiant de mesure (format G-XXXXXXXXXX), visible dans
-   Google Analytics : Administration → Flux de données → votre flux web.
-   Tant qu'il est vide, aucun script de suivi n'est chargé.
+   STATISTIQUES DE VISITE
+   Envoie les visites et les clics utiles à l'API du portfolio (Vercel + Neon).
+   Sans cookie ni stockage local : le serveur calcule une empreinte anonyme
+   qui change chaque jour, et n'enregistre jamais l'adresse IP.
+   Tableau de bord privé : https://erwan-portfolio-api.vercel.app
+
+   Google Analytics 4 reste possible en renseignant GA_MEASUREMENT_ID
+   (format G-XXXXXXXXXX). Tant qu'il est vide, aucun script Google n'est chargé.
    =================================== */
 
 (function () {
     'use strict';
 
+    const API = 'https://erwan-portfolio-api.vercel.app/api/track';
     const GA_MEASUREMENT_ID = '';
 
-    if (!/^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID)) return;
+    // Pas de statistiques pendant le développement local (sauf ?track=1)
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    const enabled = !local || new URLSearchParams(location.search).has('track');
 
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-    document.head.appendChild(script);
-
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function gtag() {
-        // gtag attend l'objet arguments lui-même, pas un tableau.
-        window.dataLayer.push(arguments);
+    const send = (payload) => {
+        if (!enabled) return;
+        const body = JSON.stringify({
+            path: location.pathname.replace(/\/index\.html$/, '/'),
+            lang: navigator.language,
+            screen: window.innerWidth,
+            ...payload,
+        });
+        // text/plain évite la requête de pré-vérification CORS ; sendBeacon survit à la fermeture de l'onglet
+        const blob = new Blob([body], { type: 'text/plain' });
+        if (!(navigator.sendBeacon && navigator.sendBeacon(API, blob))) {
+            fetch(API, { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, keepalive: true, mode: 'cors' }).catch(() => {});
+        }
     };
-    window.gtag('js', new Date());
-    window.gtag('config', GA_MEASUREMENT_ID);
 
-    const track = (name, params) => window.gtag('event', name, params);
+    // Google Analytics 4 (facultatif)
+    let gtag = () => {};
+    if (/^G-[A-Z0-9]+$/.test(GA_MEASUREMENT_ID)) {
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
+        document.head.appendChild(script);
+        window.dataLayer = window.dataLayer || [];
+        gtag = function () { window.dataLayer.push(arguments); };
+        gtag('js', new Date());
+        gtag('config', GA_MEASUREMENT_ID);
+    }
 
-    // Clics utiles : CV, projets, réseaux, contact, certifications.
+    const track = (kind, label) => {
+        send({ kind, label });
+        if (kind === 'click') gtag('event', 'clic', { cible: label });
+    };
+    window.eoTrack = track;
+
+    // Visite
+    send({ kind: 'view', referrer: document.referrer });
+
+    // Temps de lecture : envoyé quand l'onglet est masqué ou fermé (une seule fois par visite)
+    const start = performance.now();
+    let hiddenFor = 0;
+    let hiddenAt = null;
+    let sent = false;
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            hiddenAt = performance.now();
+            if (!sent) {
+                sent = true;
+                send({ kind: 'leave', duration: Math.round((performance.now() - start - hiddenFor) / 1000) });
+            }
+        } else if (hiddenAt) {
+            hiddenFor += performance.now() - hiddenAt;
+            hiddenAt = null;
+        }
+    });
+
+    // Clics utiles : CV, projets, réseaux, contact, certifications
     document.addEventListener('click', (event) => {
         const link = event.target.closest('a[href]');
         if (!link) return;
         const href = link.getAttribute('href');
 
-        if (href.includes('CV Erwan OUBDA')) {
-            track('telechargement_cv');
+        if (href.includes('CV Erwan OUBDA') || href.includes('CV%20Erwan')) {
+            track('click', 'Téléchargement du CV');
         } else if (href.includes('whoami-montage')) {
-            track('clic_portfolio_montage');
+            track('click', 'Portfolio montage');
         } else if (link.closest('.t-project')) {
-            track('clic_projet', { projet: link.closest('.t-project').querySelector('h3')?.textContent.trim(), lien: href });
-        } else if (href.startsWith('mailto:') || href.startsWith('tel:')) {
-            track('clic_contact', { moyen: href.split(':')[0] });
+            track('click', `Projet : ${link.closest('.t-project').querySelector('h3')?.textContent.trim()}`);
         } else if (href.includes('coursera.org/verify')) {
-            track('verification_certificat', { lien: href });
-        } else if (/github\.com|linkedin\.com/.test(href)) {
-            track('clic_reseau', { reseau: href.includes('github') ? 'GitHub' : 'LinkedIn' });
+            const title = link.closest('.t-cert')?.querySelector('h3')?.textContent.trim();
+            track('click', `Certificat : ${title || 'Coursera'}`);
+        } else if (href.startsWith('mailto:')) {
+            track('click', 'E-mail');
+        } else if (href.startsWith('tel:')) {
+            track('click', 'Téléphone');
+        } else if (/github\.com/.test(href)) {
+            track('click', 'GitHub');
+        } else if (/linkedin\.com/.test(href)) {
+            track('click', 'LinkedIn');
         }
     });
 
-    const form = document.getElementById('contactForm');
-    if (form) {
-        form.addEventListener('submit', () => track('envoi_formulaire_contact'));
-    }
+    document.addEventListener('click', (event) => {
+        const copy = event.target.closest('[data-copy]');
+        if (copy) track('click', `Copie : ${copy.dataset.copy.includes('@') ? 'e-mail' : 'Discord'}`);
+    });
 })();
